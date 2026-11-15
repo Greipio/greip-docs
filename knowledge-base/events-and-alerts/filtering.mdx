@@ -1,12 +1,12 @@
 ---
 title: "Filtering Results"
 sidebarTitle: "Filtering Results"
-description: "Filter the events and alerts based on the event type, risk score, and time period"
+description: "Filter the events and alerts based on the event type, risk score, time period, and disposition"
 icon: "filter"
 iconType: "duotone"
 ---
 
-In the Events and Alerts section, you can filter the events and alerts based on the event type, risk score, and time period. This way, you can focus on the events and alerts that you are interested in.
+On [Events & Alerts](https://dashboard.greip.io/events), use the header controls to change the **time period** and open **filters** for finer-grained search. Filter choices sync to the page URL so you can bookmark or share a view.
 
 <Frame caption="Greip Dashboard – Filtering Events and Alerts">
   <video
@@ -21,8 +21,10 @@ In the Events and Alerts section, you can filter the events and alerts based on 
 
 ## Filtering options
 
-You can filter the events and alerts based on the following options:
+In the **Filters** drawer you can narrow the table by:
 
-- **Event type**: You can filter the events and alerts based on the event type. For example, you can filter the events and alerts that triggered when a suspicious IP address tried to access your system.
-- **Risk score**: You can filter the events and alerts based on the risk score. For example, you can filter the events and alerts that have a risk score higher than 80.
-- **Time period**: You can filter the events and alerts based on the time period. For example, you can filter the events and alerts that triggered in the last 7 days.
+- **Event type**: For example, only suspicious IP or payment fraud events.
+- **Risk score**: Minimum and maximum risk score range.
+- **Disposition**: **All**, **New**, **Reviewed**, **False positive**, or **Escalated**. See [Disposition](/knowledge-base/events-and-alerts/disposition).
+
+Use the **Date** control in the page header to switch presets such as last 7 days or last 30 days. Click column headers to sort by **date**, **risk**, or **disposition**.

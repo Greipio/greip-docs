@@ -6,9 +6,7 @@ icon: "eye"
 iconType: "duotone"
 ---
 
-In the Events and Alerts section, you can view the details of an event. This way, you can get more information about the event and take the necessary actions.
-
-To view the details of an event, you can simply click on the button on the right side of the event. This will open a modal that contains detailed information about the event.
+On [Events & Alerts](https://dashboard.greip.io/events), click any **row** to open the **Event details** drawer. The page URL updates with `event_id` so you can return to the same event later.
 
 <Frame caption="Greip Dashboard – Viewing Event Details">
   <video
@@ -20,3 +18,12 @@ To view the details of an event, you can simply click on the button on the right
     src="https://vz-0866dab1-a77.b-cdn.net/7e84e43e-e17b-44a1-8096-55cdd8e1dc9f/play_720p.mp4"
   ></video>
 </Frame>
+
+## Drawer layout
+
+- **Header**: Event details title with **Event #** as a subtitle; the event **date and time** appears above the summary cards.
+- **Actions**: **Disposition** opens a dialog to update review state and optional notes. **Export** downloads a CSV snapshot of the event (paid plans).
+- **Summary cards**: Event type, risk score, user identifier, and disposition (including **Last updated by** when set).
+- **Detail sections**: Type-specific fields (IP data, payment rules, email signals, and similar) appear below the summary.
+
+To change disposition without leaving the list, use [Disposition](/knowledge-base/events-and-alerts/disposition).

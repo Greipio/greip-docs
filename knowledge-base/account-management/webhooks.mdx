@@ -14,20 +14,17 @@ Webhooks enable you to leverage the power of external systems by receiving event
 
 ## How to Add New Webhooks to Your Account
 
-Adding new webhooks to your Greip account is a straightforward process. Follow these steps to integrate webhooks into your account and start receiving notifications:
+Only the **account owner** can add or edit webhooks. Paid plans can register webhook URLs (Standard **1**, Premium **2**, PAYG **3** per account).
 
 <Steps>
   <Step title="First Step">
-    Go to the [settings](https://dashboard.greip.io/settings) of your account
-    dashboard
+    Open [**Settings → Webhooks**](https://dashboard.greip.io/settings?tab=webhooks).
   </Step>
   <Step title="Second Step">
-    Under the 'Integrations' section, Locate the 'Webhooks' service then click
-    on the configuration icon
+    Click **Add webhook**, enter an **HTTPS** endpoint URL, and optionally set a **Bearer token** Greip will send on every delivery.
   </Step>
   <Step title="Third Step">
-    Click the 'Add webhook' button to add a new webhook to receive notifications
-    to
+    Save the form. Greip verifies the URL with a **POST ping** before the webhook is stored.
   </Step>
 </Steps>
 
@@ -38,30 +35,66 @@ Adding new webhooks to your Greip account is a straightforward process. Follow t
 </Accordion>
 
 <Warning>
-**IMPORTANT NOTES**
+**Endpoint requirements**
 
-- Creating webhooks is only available for accounts with paid subscriptions, and there's a limit for each subscription, please visit our [pricing](https://greip.io/pricing) page for more information.
-- You have the ability to add Webhook URLs that are already operating in production mode. It is important to ensure that these URLs return an HTTP Code 200 upon access. This signifies that the URL is functioning correctly.
+- Greip sends an HTTP **POST** with a JSON body (`Content-Type: application/json`).
+- Your endpoint must respond with HTTP **2xx** within **10 seconds** and a **valid JSON** response body (not HTML or plain text).
+- **Redirects** (3xx) are treated as failures.
+- GET-only URLs and unreachable hosts fail verification on save.
 
+Greip keeps the latest **50 delivery attempts** per webhook in the dashboard (request and response metadata, status, duration, and errors).
 </Warning>
+
+## Optional Bearer authorization
+
+If you set a Bearer token when adding or editing a webhook, Greip includes it on every request (including pings and real events):
+
+```
+Authorization: Bearer <your-token>
+```
+
+Leave the token blank if your endpoint does not require authentication. You can clear an existing token from the edit dialog.
+
+## Delivery history
+
+On the **Webhooks** tab, **click a webhook row** to open **Delivery history**. Use the row menu for **Edit**, **Send test ping**, or **Delete**.
+
+The history drawer lists recent attempts; click a row for full request and response bodies. URL parameters `webhook_id` and `delivery_id` reflect the open drawers so you can bookmark a specific log.
 
 ## Webhook events
 
-Below, you will find sample requests for each event you may receive:
+Greip sends the same request headers on every outbound POST:
+
+```
+Accept: application/json
+Content-Type: application/json
+User-Agent: Greip-Protocol/v1
+Authorization: Bearer <your-token>   # only when configured
+```
+
+Below are sample **request bodies** for each trigger type.
+
+<Accordion title="Ping / test event">
+**Method: POST**
+
+Sent when you add or update a webhook, or when you click **Send test ping** in the dashboard.
+
+Request body
+
+```json
+{
+  "event": "ping",
+  "webhook_id": 123,
+  "time": 1710000000
+}
+```
+
+</Accordion>
 
 <Accordion title="Proxy Detection Event">
 **Method: POST**
 
-Request headers
-
-```
-Accept: application/json
-Accept-Charset: utf-8
-Accept-Encoding: gzip, deflate
-User-Agent: Greip-Protocol/v1
-```
-
-Respones body
+Request body
 
 ```json
 {
@@ -88,16 +121,7 @@ Respones body
 <Accordion title="Payment Fraud Prevention Event">
 **Method: POST**
 
-Request headers
-
-```
-Accept: application/json
-Accept-Charset: utf-8
-Accept-Encoding: gzip, deflate
-User-Agent: Greip-Protocol/v1
-```
-
-Respones body
+Request body
 
 ```json
 {
@@ -126,16 +150,7 @@ Respones body
 <Accordion title="Profanity Detection Event">
 **Method: POST**
 
-Request headers
-
-```
-Accept: application/json
-Accept-Charset: utf-8
-Accept-Encoding: gzip, deflate
-User-Agent: Greip-Protocol/v1
-```
-
-Respones body
+Request body
 
 ```json
 {
@@ -152,16 +167,7 @@ Respones body
 <Accordion title="Spam Email Detection Event">
 **Method: POST**
 
-Request headers
-
-```
-Accept: application/json
-Accept-Charset: utf-8
-Accept-Encoding: gzip, deflate
-User-Agent: Greip-Protocol/v1
-```
-
-Respones body
+Request body
 
 ```json
 {
@@ -178,16 +184,7 @@ Respones body
 <Accordion title="Spam Phone Number Detection Event">
 **Method: POST**
 
-Request headers
-
-```
-Accept: application/json
-Accept-Charset: utf-8
-Accept-Encoding: gzip, deflate
-User-Agent: Greip-Protocol/v1
-```
-
-Respones body
+Request body
 
 ```json
 {

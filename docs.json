@@ -121,7 +121,8 @@
                   "knowledge-base/events-and-alerts/overview",
                   "knowledge-base/events-and-alerts/filtering",
                   "knowledge-base/events-and-alerts/exporting-events",
-                  "knowledge-base/events-and-alerts/view-event-details"
+                  "knowledge-base/events-and-alerts/view-event-details",
+                  "knowledge-base/events-and-alerts/disposition"
                 ]
               },
               {
@@ -304,7 +305,8 @@
                   "knowledge-base/events-and-alerts/overview",
                   "knowledge-base/events-and-alerts/filtering",
                   "knowledge-base/events-and-alerts/exporting-events",
-                  "knowledge-base/events-and-alerts/view-event-details"
+                  "knowledge-base/events-and-alerts/view-event-details",
+                  "knowledge-base/events-and-alerts/disposition"
                 ]
               },
               {
