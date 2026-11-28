@@ -1,25 +1,241 @@
 ---
-title: "Fake Accounts"
-sidebarTitle: "Fake Accounts"
-description: "Learn how Greip can help you detect and prevent fake accounts in real-time"
+title: "Stop fake accounts at signup"
+sidebarTitle: "Stop fake signups"
+description: "Call Greip when a customer submits your signup form, read email and IP score fields, fail open on timeouts, and map signals to allow, challenge, or block before you create the account."
 icon: "masks-theater"
 iconType: "duotone"
 ---
 
 ## Overview
 
-Fake accounts are a type of fraud that involves a fraudster creating an account using false or stolen information. Once the fake account is created, the fraudster can use it to make unauthorized transactions, steal personal information, and cause other types of harm. Fake accounts are a serious problem that can have significant financial and reputational consequences for businesses.
+Disposable inboxes, free webmail used only for abuse, role addresses like `info@`, and domains registered days ago let fraudsters spin up accounts faster than your team can review them. Each fake signup wastes verification email cost, pollutes your CRM, and often precedes payment fraud or promo abuse.
 
-## What are Fake Accounts?
+Greip scores the email address and the signup IP in real time on [Email Scoring](/api-reference/v2/endpoint/scoring/email) and [IP Scoring](/api-reference/v2/endpoint/scoring/ip-reputation). Run both checks on your server in the same request window so you can **allow**, **challenge**, or **block** before the account row exists or the welcome email goes out.
 
-Fake accounts occur when a fraudster creates an account using false or stolen information. This can happen through a variety of methods, such as using fake email addresses, phone numbers, and other personal information. Once the fake account is created, the fraudster can use it to make unauthorized transactions, steal personal information, and cause other types of harm.
+## Where to call Greip in the signup flow
 
-Greip uses advanced machine learning algorithms to detect and prevent fake accounts in real-time. It analyzes user behavior and account activity to identify suspicious activity and stop fraud before it happens. Greip is designed to be easy to integrate into your existing systems and can be customized to meet the specific needs of your business.
+Run these checks on your server **after** the customer submits the signup form and **before** you insert the user record or send a verification email.
 
-## The Integration Logic
+Typical flow:
 
-Greip provides multiple approaches to empower you to detect and prevent fake accounts in real-time. Which approach you choose depends on your business needs and the level of fraud prevention you require. Here are some of the key features of Greip:
+1. Normalize the email (trim, lowercase the local part if your product allows it).
+2. Call Email Scoring and IP Scoring in parallel with the address and the client IP you trust (for example the IP behind your edge after you strip untrusted `X-Forwarded-For` hops).
+3. Check `success` on each response, then read the email and IP fields below.
+4. Map the combined signals to **allow**, **challenge**, or **block**.
+5. Only then create the account, send verification, or show a generic error.
 
-1. [Email Scoring](/api-reference/v2/endpoint/scoring/email): Score the email address for fraud risk and validity signals.
-2. [Phone Scoring](/api-reference/v2/endpoint/scoring/phone): Score the phone number for fraud risk and validity signals.
-3. [IP Reputation](/api-reference/v2/endpoint/scoring/ip-reputation): This endpoint allows you to check the reputation of an IP address to determine whether it is associated with fraudulent activity.
+## Request shape
+
+All requests use Bearer auth in the `Authorization` header. API v2 does not accept the key in query parameters. See [Authentication](/authentication).
+
+### Email Scoring
+
+| Item | Value |
+| ---- | ----- |
+| Method | `GET` |
+| URL | `https://v2.greipapi.com/score/email/{email}` |
+| Path | `email`: URL-encoded address from the signup form |
+| Query | Optional: `mode=test` during development, `user_id` to group requests in the [Events page](/knowledge-base/events-and-alerts/overview) |
+| Headers | `Authorization: Bearer <token>` |
+
+### IP Scoring
+
+| Item | Value |
+| ---- | ----- |
+| Method | `GET` |
+| URL | `https://v2.greipapi.com/score/ip/{ip}` |
+| Path | `ip`: IPv4 or IPv6 of the signup HTTP request |
+| Query | `params=security` (security object and composite score). Optional: `mode=test`, `user_id` |
+| Headers | `Authorization: Bearer <token>` |
+
+## Email fields to read
+
+| Field | Type | Signup meaning |
+| ----- | ---- | -------------- |
+| `data.risk_level` | string (`low`, `medium`, `high`) | Overall band to decide on. |
+| `data.recommendation` | string (`accept`, `review`, `reject`) | Suggested action from Greip's model. |
+| `data.reasons` | array of strings | Human-readable explanation when risk is elevated. Empty when `risk_level` is `low`. |
+| `data.is_disposable` | boolean | Address uses a temporary email provider. |
+| `data.is_free` | boolean | Address is on a free mailbox provider. |
+| `data.is_role_based` | boolean | Role inbox (`admin@`, `info@`, and similar). |
+| `data.is_valid` | boolean | Syntax and structure only. **Not** a fraud verdict. |
+| `data.is_blacklisted` | boolean | Matched your blacklists or custom rules ([Premium plan](/knowledge-base/blacklists/overview) and above). |
+| `data.domain.is_dangerous` | boolean | Domain is flagged as dangerous. |
+| `data.domain.is_new` | boolean | Domain was registered recently. |
+| `data.domain.domain_age_days` | integer | Age of the domain in days when known. |
+| `data.domain.is_mx` | boolean | Domain publishes MX records. |
+| `data.domain.is_spf` | boolean | Domain publishes SPF. |
+| `data.domain.is_dmarc` | boolean | Domain publishes DMARC. |
+
+Base signup decisions on `data.risk_level` together with `data.recommendation` and `data.reasons`, not on `data.is_valid`. A syntactically valid disposable address is still high risk.
+
+## IP fields to read
+
+| Field | Type | Signup meaning |
+| ----- | ---- | -------------- |
+| `data.score` | integer (0 to 100) | Composite threat score. Higher means riskier. |
+| `data.risk_level` | string (`low`, `medium`, `high`) | Risk band from the composite score. |
+| `data.recommendation` | string (`accept`, `review`, `reject`) | Suggested action for this IP. |
+| `data.rules[].id` | string | Rule that fired (for example `IP_VPN_OR_PROXY`, `IP_HOSTING`). |
+| `data.security.vpn_or_proxy` | boolean | Traffic uses a VPN or proxy. |
+| `data.security.vpn_or_proxy_type` | string | Proxy class when detected. |
+| `data.security.tor` | boolean | Tor exit or Tor-related routing. |
+| `data.security.bot` | boolean | Automated or bot-like client. |
+| `data.security.relay` | boolean | Apple Private Relay (or similar relay). |
+| `data.security.hosting` | boolean | Datacenter or hosting provider IP. |
+| `data.security.is_blacklisted` | boolean | IP matched your blacklists or custom rules. |
+| `data.geo.country_code` | string | Country of the IP (ISO 3166-1 alpha-2). Compare with the country the customer declared at signup. |
+
+## Fail open when Greip is slow
+
+Keep Greip off the critical path of signup. Your user already waited on your form: add a short server-side timeout (500 to 1500 ms is enough for one parallel round trip).
+
+When a call times out, throws, or returns `success: false`, log the failure, **create the account**, and route the user through your normal verification step (email confirmation, captcha, or manual review queue). Do not turn a Greip outage into a signup outage.
+
+Both example snippets below wrap the Greip calls so a failure returns `{ action: "allow", degraded: true, reason: "..." }` instead of blocking the customer.
+
+<Tip>
+  When you allow because Greip degraded, log `degraded: true` and the reason code. That makes it easy to find signups that skipped scoring during an incident and backfill reviews later.
+</Tip>
+
+## When to allow, challenge, or block
+
+Treat these as starting points for your own policy, not hard-coded declines:
+
+| Signal | Suggested action | Rationale |
+| ------ | ---------------- | --------- |
+| Email `risk_level` is `low`, IP security clean (no Tor, bot, or blacklist) | **Allow** | Continue with your default signup and verification. |
+| Email `risk_level` is `medium` or `recommendation` is `review` | **Challenge** | Require email verification, captcha, or delayed feature access. |
+| IP `risk_level` is `medium` or IP `recommendation` is `review` | **Challenge** | Same step-up as email review signals. |
+| `is_disposable` is `true` | **Block** | Disposable inboxes are built for one-time abuse. |
+| Email `risk_level` is `high` or `recommendation` is `reject` | **Block** | Greip classified the address as unacceptable for signup. |
+| `is_blacklisted` is `true` (email or IP) | **Block** | You explicitly flagged this address or network. |
+| `security.tor` or `security.bot` is `true` | **Block** | Common in scripted signups and credential stuffing. |
+| Declared country differs from `geo.country_code` | **Challenge** | Mismatch is common for travelers; step up instead of declining outright. |
+| `security.relay` is `true` | Weaker geo signal | Do not block on country mismatch alone; rely on email and other IP signals. |
+
+Combine signals in this order: **block** first, then **challenge**, then **allow**.
+
+## Example: email and IP at signup
+
+<CodeGroup>
+
+```javascript Node.js
+const GREIP_TOKEN = process.env.GREIP_API_KEY;
+const BASE = "https://v2.greipapi.com";
+const GREIP_TIMEOUT_MS = 1000;
+
+async function greip(path, params = {}) {
+  const url = new URL(path, BASE);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  try {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${GREIP_TOKEN}` },
+      signal: AbortSignal.timeout(GREIP_TIMEOUT_MS),
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, degraded: true, reason: "greip_unreachable" };
+  }
+}
+
+function signupDecision(emailRes, ipRes) {
+  if (emailRes.degraded || ipRes.degraded || !emailRes.success || !ipRes.success) {
+    return { action: "allow", reason: "greip_degraded", degraded: true };
+  }
+
+  const e = emailRes.data;
+  const s = ipRes.data.security || {};
+
+  if (e.is_disposable) return { action: "block", reason: "disposable_email" };
+  if (e.risk_level === "high" || e.recommendation === "reject") {
+    return { action: "block", reason: "email_risk_high" };
+  }
+  if (e.is_blacklisted || s.is_blacklisted) return { action: "block", reason: "blacklisted" };
+  if (s.tor || s.bot) return { action: "block", reason: "tor_or_bot" };
+
+  const emailReview = e.risk_level === "medium" || e.recommendation === "review";
+  const ipReview = ipRes.data.risk_level === "medium" || ipRes.data.recommendation === "review";
+  if (emailReview || ipReview) return { action: "challenge", reason: "review_signals" };
+
+  return { action: "allow" };
+}
+
+async function evaluateSignup({ email, clientIp }) {
+  const [emailRes, ipRes] = await Promise.all([
+    greip(`/score/email/${encodeURIComponent(email)}`),
+    greip(`/score/ip/${encodeURIComponent(clientIp)}`, { params: "security" }),
+  ]);
+  return signupDecision(emailRes, ipRes);
+}
+```
+
+```python Python
+import os
+import requests
+
+GREIP_TOKEN = os.environ["GREIP_API_KEY"]
+BASE = "https://v2.greipapi.com"
+GREIP_TIMEOUT_S = 1.0
+
+
+def greip(path, params=None):
+    try:
+        res = requests.get(
+            f"{BASE}{path}",
+            headers={"Authorization": f"Bearer {GREIP_TOKEN}"},
+            params=params or {},
+            timeout=GREIP_TIMEOUT_S,
+        )
+        return res.json()
+    except requests.RequestException:
+        return {"success": False, "degraded": True, "reason": "greip_unreachable"}
+
+
+def signup_decision(email_res: dict, ip_res: dict) -> dict:
+    if email_res.get("degraded") or ip_res.get("degraded") or not email_res.get("success") or not ip_res.get("success"):
+        return {"action": "allow", "reason": "greip_degraded", "degraded": True}
+
+    e = email_res["data"]
+    s = (ip_res.get("data") or {}).get("security") or {}
+
+    if e.get("is_disposable"):
+        return {"action": "block", "reason": "disposable_email"}
+    if e.get("risk_level") == "high" or e.get("recommendation") == "reject":
+        return {"action": "block", "reason": "email_risk_high"}
+    if e.get("is_blacklisted") or s.get("is_blacklisted"):
+        return {"action": "block", "reason": "blacklisted"}
+    if s.get("tor") or s.get("bot"):
+        return {"action": "block", "reason": "tor_or_bot"}
+
+    email_review = e.get("risk_level") == "medium" or e.get("recommendation") == "review"
+    ip_review = (ip_res.get("data") or {}).get("risk_level") == "medium" or (ip_res.get("data") or {}).get("recommendation") == "review"
+    if email_review or ip_review:
+        return {"action": "challenge", "reason": "review_signals"}
+
+    return {"action": "allow"}
+
+
+def evaluate_signup(email: str, client_ip: str) -> dict:
+    email_res = greip(f"/score/email/{requests.utils.quote(email, safe='')}")
+    ip_res = greip(f"/score/ip/{requests.utils.quote(client_ip, safe='')}", {"params": "security"})
+    return signup_decision(email_res, ip_res)
+```
+
+</CodeGroup>
+
+Wire the returned `action` to your signup handler:
+
+- **allow**: create the account and run your normal verification.
+- **challenge**: create the account only if your policy allows it, but require email verification, captcha, or analyst review before the account is fully active.
+- **block**: show a generic message, do not create the account, and log `reason` plus Greip rule IDs for analysts. Avoid logging full email addresses in production logs when you can hash or truncate them.
+
+<Warning>
+  Email Scoring is available on the Premium plan and above. IP Scoring is available on the Standard plan and above. A request for a feature your plan does not include returns `success: false` with code `117` (`feature_not_available`). An invalid email address returns `119` (`invalid_email_address`). Always check `success` before you read `data`. See [error codes](/error-codes) and [plans](https://greip.io/detailed-pricing).
+</Warning>
+
+## Related guides
+
+- [Multi-accounting](/integration-guide/use-cases/multi-accounting): link new signups to devices and IPs you have seen before.
+- [VPN/Proxy at checkout](/integration-guide/use-cases/vpn-proxy-at-checkout): deeper policy on VPN, proxy, Tor, and hosting signals (many of the same IP fields).
+- [Account takeover](/integration-guide/use-cases/account-takeover): protect existing accounts after signup with login and session scoring.
