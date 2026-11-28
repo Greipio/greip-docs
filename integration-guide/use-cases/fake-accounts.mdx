@@ -59,7 +59,7 @@ All requests use Bearer auth in the `Authorization` header. API v2 does not acce
 | `data.is_free` | boolean | Address is on a free mailbox provider. |
 | `data.is_role_based` | boolean | Role inbox (`admin@`, `info@`, and similar). |
 | `data.is_valid` | boolean | Syntax and structure only. **Not** a fraud verdict. |
-| `data.is_blacklisted` | boolean | Matched your blacklists or custom rules ([Premium plan](/knowledge-base/blacklists/overview) and above). |
+| `data.is_blacklisted` | boolean | Matched your blacklists or custom rules ([blacklists](/knowledge-base/blacklists/overview)). Premium plan and above. |
 | `data.domain.is_dangerous` | boolean | Domain is flagged as dangerous. |
 | `data.domain.is_new` | boolean | Domain was registered recently. |
 | `data.domain.domain_age_days` | integer | Age of the domain in days when known. |
@@ -172,6 +172,8 @@ async function evaluateSignup({ email, clientIp }) {
 
 ```python Python
 import os
+from concurrent.futures import ThreadPoolExecutor
+
 import requests
 
 GREIP_TOKEN = os.environ["GREIP_API_KEY"]
@@ -217,8 +219,15 @@ def signup_decision(email_res: dict, ip_res: dict) -> dict:
 
 
 def evaluate_signup(email: str, client_ip: str) -> dict:
-    email_res = greip(f"/score/email/{requests.utils.quote(email, safe='')}")
-    ip_res = greip(f"/score/ip/{requests.utils.quote(client_ip, safe='')}", {"params": "security"})
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        email_future = pool.submit(greip, f"/score/email/{requests.utils.quote(email, safe='')}")
+        ip_future = pool.submit(
+            greip,
+            f"/score/ip/{requests.utils.quote(client_ip, safe='')}",
+            {"params": "security"},
+        )
+        email_res = email_future.result()
+        ip_res = ip_future.result()
     return signup_decision(email_res, ip_res)
 ```
 
