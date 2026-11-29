@@ -197,11 +197,15 @@ Combine signals in this order: **block** first (invalid, blacklisted, Tor, bot, 
 
 This walkthrough is a single card checkout. You already called [BIN / IIN Lookup](/api-reference/v2/endpoint/data-lookup/bin) for the card prefix, [IP Lookup](/api-reference/v2/endpoint/data-lookup/ip) with `params=security` for the shopper IP, and [Payment Fraud Detection](/api-reference/v2/endpoint/scoring/payment) (`POST /score/payments`) for the transaction. The BIN issuing country and the IP country differ; the scoring response's `recommendation` is what you act on. The amounts and identities below are illustrative only.
 
+<Note>
+  Payment Fraud Detection is available on the Premium plan and above. On a plan that does not include this feature, the API returns `success: false` with code `117` (`feature_not_available`).
+</Note>
+
 ```json
 {
   "success": true,
   "data": {
-    "score": 58.5,
+    "score": 67.2,
     "risk_level": "medium",
     "recommendation": "review",
     "rules": [
@@ -222,10 +226,10 @@ This walkthrough is a single card checkout. You already called [BIN / IIN Lookup
 ```
 
 <Note>
-  The JSON above is illustrative. It does not represent a real customer, card, IP address, or API key. In your own tests, use the sample BIN `456789` from the BIN Lookup reference and an IP from the documentation range `203.0.113.0/24`.
+  The JSON above is illustrative and shows a subset of the response: the reference success sample on [Payment Fraud Detection](/api-reference/v2/endpoint/scoring/payment) also includes `velocity` and `custom_rules_applied`, which are omitted here for length. It does not represent a real customer, card, IP address, or API key. In your own tests, use the sample BIN `456789` from the BIN Lookup reference and an IP from the reserved example range `203.0.113.0/24` (for example `203.0.113.44`).
 </Note>
 
-`data.score` is a risk-score from 0 to 100 indicating how risky this transaction is (`58.5` means it is `58.5% risky` to pass this transaction). Map `data.recommendation` to your checkout step as follows:
+`data.score` is a risk-score from 0 to 100 indicating how risky this transaction is (`67.2` means it is `67.2% risky` to pass this transaction). Map `data.recommendation` to your checkout step as follows:
 
 - **`accept`**: Continue to your payment processor and your normal authorization checks.
 - **`review`**: Hold the order, read `data.rules` and your BIN and IP lookup results, then decide whether to authorize.
