@@ -193,6 +193,50 @@ Combine signals in this order: **block** first (invalid, blacklisted, Tor, bot, 
   BIN Lookup and IP Lookup are available on the Standard plan and above. IBAN Validation is available on the Premium plan and above. A request for a feature your plan does not include returns an error such as `117` (`feature_not_available`). Errors return `success: false` with a `code`, so always check `success` before you read `data`. See [error codes](/error-codes) and [plans](https://greip.io/detailed-pricing).
 </Warning>
 
+## Example: recommendation-driven decision for one card checkout
+
+This walkthrough is a single card checkout. You already called [BIN / IIN Lookup](/api-reference/v2/endpoint/data-lookup/bin) for the card prefix, [IP Lookup](/api-reference/v2/endpoint/data-lookup/ip) with `params=security` for the shopper IP, and [Payment Fraud Detection](/api-reference/v2/endpoint/scoring/payment) (`POST /score/payments`) for the transaction. The BIN issuing country and the IP country differ; the scoring response's `recommendation` is what you act on. The amounts and identities below are illustrative only.
+
+```json
+{
+  "success": true,
+  "data": {
+    "score": 58.5,
+    "risk_level": "medium",
+    "recommendation": "review",
+    "rules": [
+      {
+        "id": "PF10003",
+        "description": "Customer IP Address is probably VPN/Proxy/Bot/Hosting/Cloud."
+      },
+      {
+        "id": "PF10001",
+        "description": "High purchase rate, according to `customer_ip`."
+      }
+    ],
+    "rules_checked": 21,
+    "rules_detected": 2
+  },
+  "execution_ms": 5
+}
+```
+
+<Note>
+  The JSON above is illustrative. It does not represent a real customer, card, IP address, or API key. In your own tests, use the sample BIN `456789` from the BIN Lookup reference and an IP from the documentation range `203.0.113.0/24`.
+</Note>
+
+`data.score` is a risk-score from 0 to 100 indicating how risky this transaction is (`58.5` means it is `58.5% risky` to pass this transaction). Map `data.recommendation` to your checkout step as follows:
+
+- **`accept`**: Continue to your payment processor and your normal authorization checks.
+- **`review`**: Hold the order, read `data.rules` and your BIN and IP lookup results, then decide whether to authorize.
+- **`reject`**: Do not authorize the payment.
+
+`recommendation` is the API's own suggested action for the transaction (`accept`, `review`, or `reject`). It is derived from the risk assessment together with `risk_level`; you do not need to invent score cut-offs or map score bands to actions yourself.
+
+The lookup endpoints supply country evidence; they do not return a `recommendation` field. Compare `data.country.alpha2` from [BIN / IIN Lookup](/api-reference/v2/endpoint/data-lookup/bin) with `data.geo.country_code` from IP Lookup (`GET /lookup/ip/{ip}` with `params=security`). For bank-account flows, compare `data.country.iso3166` from [IBAN Validation](/api-reference/v2/endpoint/data-lookup/iban) the same way. When those countries disagree, related signals often appear in the Payment Scoring response's `rules` array (for example rule `PF10003` in the sample above).
+
+Read `recommendation` from the Payment Scoring response, and use the BIN, IBAN, and IP country fields as the evidence behind it.
+
 ## Example: card BIN vs IP country
 
 <CodeGroup>
