@@ -1,0 +1,89 @@
+---
+title: "Customer Account MCP Server"
+sidebarTitle: "Account MCP Server"
+description: "Connect AI clients to your Greip dashboard account with OAuth, separate from the public Documentation MCP"
+icon: "microchip-ai"
+iconType: "duotone"
+---
+
+import McpServersComparison from "/snippets/mcp-servers-comparison.mdx";
+import { CUSTOMER_ACCOUNT_MCP_TOOLS } from "/snippets/customer-account-mcp-tools.js";
+import { CustomerAccountMcpToolsTable } from "/snippets/CustomerAccountMcpToolsTable.jsx";
+
+<McpServersComparison />
+
+## Overview
+
+The **Customer Account MCP Server** exposes tools that read and, when you approve write access, change data for **the Greip account you sign in with**. It is hosted on the Greip dashboard, not on this documentation site.
+
+```plaintext MCP Server URL
+https://dashboard.greip.io/mcp
+```
+
+Your workspace may show a different hostname when you use a custom dashboard URL. Always copy the **MCP server URL** from [**Settings → MCP**](https://dashboard.greip.io/settings?tab=mcp) in the dashboard so it matches your environment.
+
+### What it is for
+
+- Usage, insights, and API request history for your account
+- Fraud **events** and dispositions
+- **Blacklists**, **custom rules**, and **authorized hosts**
+- **Webhooks**, **notification** settings, and **invoices**
+- **Playground** style lookups that spend API credits (subject to plan limits)
+
+### What it is not
+
+- **Not** the [Documentation MCP Server](/docs-mcp-server). That server only searches Greip docs at `docs.greip.io`.
+- **Not** a replacement for embedding [API v2](/api-reference/v2/endpoint/data-lookup/geoip) in your product with your API key.
+- **Not** access to other customers' data. Actions apply only to the account tied to your OAuth token.
+
+## Authentication and scopes
+
+1. Your MCP client starts **OAuth 2.1 authorization code flow with PKCE** against the dashboard.
+2. You sign in to Greip (if needed) and approve access on the consent screen.
+3. The client sends your **Bearer** access token on each MCP request.
+
+The consent screen lists **read** and **write** capabilities explicitly. When you choose **Allow access**, you approve **both** scopes below. There is no separate read-only option today.
+
+| Scope | Meaning |
+| --- | --- |
+| `mcp:user.read` | Read tools (events, blacklists, usage, webhooks, and similar) |
+| `mcp:user.write` | Create, update, and delete where supported (for example blacklists, webhooks, event dispositions) |
+
+Review the capability list on the OAuth screen before you continue. Deny if you do not want your client to have write access.
+
+<Note>
+  Customer Account MCP is available from **Settings → MCP** on the Greip dashboard. If you do not see that tab, your plan or account may not include MCP access yet. Contact Greip support if you believe you should have access.
+</Note>
+
+## Connect an AI client
+
+Step-by-step instructions for Claude, ChatGPT, Grok Bot, Dots, Hermes, and other hosts live in the dashboard so URLs and OAuth steps stay up to date.
+
+<Card
+  title="Open dashboard MCP setup"
+  icon="sliders"
+  iconType="duotone"
+  href="https://dashboard.greip.io/settings?tab=mcp"
+>
+  Copy your MCP server URL, choose your client, and follow the guided steps (including agent prompt text for supported bots).
+</Card>
+
+## After you connect
+
+After OAuth succeeds, send a short message in your client to confirm the connection and try a read-only task. For example:
+
+```plaintext Sample prompt
+You are connected to my Greip dashboard account through MCP. Confirm which account and plan you are using, then give me a brief summary of my recent API usage and any fraud events I should review first.
+```
+
+Adjust the request for what you want (blacklists, webhooks, invoices, Playground lookups, and so on).
+
+## Available tools
+
+Tools always run on **your** Greip account. They never accept another customer's id or your REST API key as input. Results follow the same plan, role, and dashboard permissions as the web app (for example team members without Events access cannot list events).
+
+<CustomerAccountMcpToolsTable rows={CUSTOMER_ACCOUNT_MCP_TOOLS} />
+
+<Note>
+  Your MCP client discovers the live tool list from the server after OAuth. Tool names and availability may expand over time. Write tools require the write scope you approved at consent.
+</Note>

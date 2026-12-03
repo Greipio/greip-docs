@@ -36,7 +36,8 @@
                   "https-support",
                   "error-codes",
                   "usage-limits",
-                  "docs-mcp-server"
+                  "docs-mcp-server",
+                  "customer-account-mcp"
                 ]
               },
               {
@@ -101,6 +102,7 @@
                 "group": "Account Management",
                 "pages": [
                   "knowledge-base/account-management/webhooks",
+                  "knowledge-base/account-management/customer-account-mcp",
                   "knowledge-base/account-management/obtaining-api-key",
                   "knowledge-base/account-management/protecting-your-api-key",
                   "knowledge-base/account-management/enabling-2fa",
@@ -220,7 +222,8 @@
                   "https-support",
                   "error-codes",
                   "usage-limits",
-                  "docs-mcp-server"
+                  "docs-mcp-server",
+                  "customer-account-mcp"
                 ]
               },
               {
@@ -285,6 +288,7 @@
                 "group": "Account Management",
                 "pages": [
                   "knowledge-base/account-management/webhooks",
+                  "knowledge-base/account-management/customer-account-mcp",
                   "knowledge-base/account-management/obtaining-api-key",
                   "knowledge-base/account-management/protecting-your-api-key",
                   "knowledge-base/account-management/enabling-2fa",

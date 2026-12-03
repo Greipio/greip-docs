@@ -12,10 +12,15 @@ export const MCPCallout = () => {
         data-component-part="callout-content"
       >
         <span data-as="p">
-          Want to skip the docs? Use the{" "}
+          Ask an AI about this API using the{" "}
           <a class="link mint-text-xs border-[#C792FC]" href="/docs-mcp-server">
-            <b>MCP Server</b>
+            <b>Documentation MCP Server</b>
+          </a>{" "}
+          (docs only, not your dashboard account). Account tools:{" "}
+          <a class="link mint-text-xs border-[#C792FC]" href="/customer-account-mcp">
+            Account MCP
           </a>
+          .
         </span>
       </div>
     </div>

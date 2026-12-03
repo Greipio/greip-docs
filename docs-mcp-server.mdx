@@ -6,9 +6,15 @@ icon: "microchip-ai"
 iconType: "duotone"
 ---
 
+import McpServersComparison from "/snippets/mcp-servers-comparison.mdx";
+
+<McpServersComparison />
+
 ## Overview
 
-We provide a dedicated Documentation MCP (Model Connector Protocol) Server that allows you to seamlessly integrate Greip's extensive documentation into various AI chat clients. This enables you to access accurate and up-to-date information directly from Greip's docs while interacting with your preferred AI model.
+We provide a dedicated **Documentation** MCP (Model Context Protocol) server on **this site** (`docs.greip.io`). It lets AI clients search Greip's API reference and guides while you chat.
+
+It does **not** sign in to your dashboard or change account settings. For that, use the **[Customer Account MCP Server](/customer-account-mcp)** on `dashboard.greip.io` instead.
 
 ```plaintext MCP Server URL
 https://docs.greip.io/mcp
@@ -50,7 +56,7 @@ To start using the Documentation MCP Server, you can follow the instructions bel
     ```json MCP server config
     {
         "mcpServers": {
-            "pipedream": {
+            "greip-docs": {
                 "url": "https://docs.greip.io/mcp"
             }
         }
@@ -70,8 +76,8 @@ To start using the Documentation MCP Server, you can follow the instructions bel
     ```json MCP server config
     {
         "mcpServers": {
-            "pipedream": {
-            "url": "https://docs.greip.io/mcp"
+            "greip-docs": {
+                "url": "https://docs.greip.io/mcp"
             }
         }
     }
@@ -90,7 +96,7 @@ To start using the Documentation MCP Server, you can follow the instructions bel
     ```json MCP server config
     {
         "mcpServers": {
-            "pipedream": {
+            "greip-docs": {
                 "url": "https://docs.greip.io/mcp"
             }
         }

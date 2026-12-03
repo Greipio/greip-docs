@@ -1,0 +1,15 @@
+Greip publishes **two different MCP servers**. They use different URLs, authentication, and capabilities. Pick the one that matches your goal.
+
+| | [Documentation MCP](/docs-mcp-server) | [Customer Account MCP](/customer-account-mcp) |
+| --- | --- | --- |
+| **Host** | `docs.greip.io` | `dashboard.greip.io` |
+| **MCP URL** | `https://docs.greip.io/mcp` | `https://dashboard.greip.io/mcp` |
+| **Purpose** | Answer questions from **this documentation site** (API reference, options, guides) | Operate on **your Greip customer account** (events, blacklists, webhooks, usage counters, **Playground API usage**, and more) |
+| **Greip login** | Not required | **OAuth 2.1 with PKCE** (dashboard account) |
+| **REST API key** | Not used | Not used. Tools use your OAuth token, not your API key. |
+| **Typical question** | "What query params does GeoIP accept?" | "Show my flagged events from last week." |
+| **Setup** | Connectors on this docs site | [Dashboard Settings → MCP](https://dashboard.greip.io/settings?tab=mcp) |
+
+<Warning>
+  Do not point your AI client at the wrong URL. The Documentation MCP cannot manage your account. The Customer Account MCP cannot replace the public Fraud Prevention REST API for arbitrary GeoIP or scoring calls on behalf of integrations you build (use [API v2](/api-reference/v2/endpoint/data-lookup/geoip) with your API key for that).
+</Warning>
