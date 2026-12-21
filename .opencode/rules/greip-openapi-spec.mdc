@@ -1,0 +1,37 @@
+---
+description: OpenAPI v2 playground spec sync with greip-next and Mintlify validation
+globs: openapi/v2.json,docs.json
+alwaysApply: false
+---
+
+# OpenAPI spec (greip-docs)
+
+## Source of truth
+
+**greip-next** `public/OpenAPI.json` is canonical (live at `https://greip.io/OpenAPI.json`).  
+This repo’s **`openapi/v2.json`** powers the Mintlify v2 playground (`docs.json` → `"api": { "openapi": "openapi/v2.json" }`).
+
+When routes, parameters, request bodies, or **`components/schemas`** change in greip-next, apply the **equivalent diff** here before finishing the task.
+
+## Required checks
+
+1. `npx mintlify broken-links` from greip-docs root (must pass without OpenAPI validation warnings).
+2. `npx @apidevtools/swagger-cli validate openapi/v2.json` when schemas or paths change materially.
+
+Also run **`npm run openapi:apim`** in **greip-next** after canonical edits (do not edit `OpenAPI.apim.json` by hand).
+
+## Same rules as canonical spec
+
+- **`openapi: 3.1.0`**
+- Nullable: **`"type": ["string", "null"]`** on `GeoAsnModule.cidr` (not `nullable: true`)
+- Keep **`params`** query name + **`x-codegen-parameter-name`: `greipParams`**
+- Named component schemas, tagged operations, JSON **`200`** response bodies
+
+## Docs-only follow-ups
+
+Endpoint MDX and snippets must match the spec (see **`greip-docs-v2-maintenance.mdc`**):
+
+- Per-page `openapi: "openapi/v2.json METHOD /path"` frontmatter
+- Geo fields in `snippets/v2-geo-*.mdx` when lookup payloads change
+
+Never add internal maintainer copy (commits, npm scripts, repo layout) to committed OpenAPI JSON.

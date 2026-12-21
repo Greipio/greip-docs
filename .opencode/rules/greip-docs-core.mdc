@@ -1,0 +1,68 @@
+---
+description: Greip docs (Mintlify) layout, API v1/v2 policy, and agent guardrails
+alwaysApply: true
+---
+
+# Greip docs (Mintlify)
+
+Public API documentation for Greip. **API v2** is the default version in `docs.json`; **API v1 (Legacy)** stays published. Do not remove v1 unless the user explicitly asks.
+
+## Git
+
+**Do not create git commits** in this repo unless the user explicitly requests it.
+
+## Layout
+
+| Path                         | Purpose                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `docs.json`                  | Navigation, versions (v2 default + v1 legacy), redirects                                          |
+| `api-reference/v2/endpoint/` | v2 endpoint MDX (15 pages)                                                                        |
+| `api-reference/v1/endpoint/` | v1 endpoint MDX (legacy copy)                                                                     |
+| `openapi/v2.json`            | Mintlify playground spec for v2 (path vs query params, response schemas)                          |
+| `snippets/`                  | Shared MDX (`v2-auth.mdx`, `v2-service-query.mdx`, `v2-geo-query.mdx`, geo response fields, etc.) |
+| `migration.mdx`              | v1 to v2 migration guide (Documentation tab, **Get Started** group in `docs.json`, after Introduction)  |
+
+For v2 maintenance workflows, see `greip-docs-v2-maintenance.mdc`.
+
+## API v2 documentation facts
+
+- Base URL: `https://v2.greipapi.com`
+- Auth: **Bearer only** in `Authorization` header (not query/body). Exception: **Free Get-IP** (`GET /ip`) has `authMethod: "none"`.
+- JSON: **snake_case**; envelope `success` (boolean), `data`, `execution_ms` (not v1 `executionTime` or v1 `status` string).
+- Geo: `GET /geo/ip` uses the **caller IP** (no `ip` query). Other IPs: `GET /lookup/ip/{ip}` (path param).
+- Bulk geo: `GET /geo/ip/bulk`. Scoring route label **IP Scoring**: `GET /score/ip/{ip}`.
+- Security module: query `params=security` and response key **`security`**. Field names include `vpn_or_proxy`, `tor`, `bot`, `relay`, `hosting`, `is_blacklisted`.
+- Geo `data` is **nested**: `ip` object (`address`, `version`, `numeric`, `bogon`), `geo` object, optional modules from `params` (`location`, `currency`, `asn`, `timezone`, `security`, `device`), plus `custom_rules_applied`.
+
+## v2 endpoint page shape
+
+1. Frontmatter: `title`, `description` (usually same text as v1), `api` (full v2 URL), `openapi: "openapi/v2.json METHOD /path"`, optional `authMethod` / icon for free IP.
+2. Body: `V2Auth` (except free IP), path/query sections, `<Panel>` with `<ResponseExample>`.
+3. **`### Response properties`** after `</Panel>` when v1 has them (12 endpoints). Geo/IP lookup pages import `snippets/v2-geo-data-response-properties.mdx`.
+
+Reuse snippets; do not paste v1 query-param blocks (`userID`, `key` in query, v1-only routes) into v2 pages.
+
+Shared **Documentation** pages (`authentication.mdx`, `options/*`) target **API v2** (`https://v2.greipapi.com`, Bearer auth, `params` not `parms`). v1 legacy URL examples live only under the **API v1 (Legacy)** section of [Authentication](/authentication) and [Migration](/migration).
+
+**Parameter and response copy:** v2 shared snippets (`v2-service-query.mdx`, `v2-geo-query.mdx`, `v2-service-body-fields.mdx`, `v2-country-query.mdx`) must keep the same level of detail as v1: purpose sentence, expected values, sample values, and links to options pages. Do not shorten to one-line summaries. Path/body fields on each v2 page should match v1 wording (adapted for path vs query/body and v2 names).
+
+## Known pitfalls (do not repeat)
+
+### Frontmatter and v1 → v2 edits
+
+- **Never** extract YAML frontmatter with a single regex over the whole file on v1 sources. v1 `data-lookup/bin.mdx` has a **broken multiline `description:`** (closing `"` on its own line). That pattern can **hang** or mis-parse. Use **line-based** closing: find the first `\n---\n` after the opening `---\n`.
+- **Never** bulk-copy v1 `description` or body into v2 without preserving the existing v2 body after frontmatter. That has **corrupted** v2 MDX (literal `\n` in content, v1 body merged in, broken `description` with trailing `\"`).
+- To recover a corrupted v2 body: restore content from the **last** `\n---\n\nimport ` block that leads into `import { Availability }` / `import V2Auth`, or rebuild manually from a good v2 peer page and snippets.
+
+### Response properties
+
+- v1 **flat** geo field names (`continentName`, `ipType`, `security`) do not match v2 JSON. Geo pages use the **shared snippet**, not a raw v1 paste.
+- **Email** and **payment** need v2-specific fields (`risk_level`, `recommendation`, `reasons`). Email needs `import DomainFields from "/snippets/domain-fields.mdx"` if `<DomainFields />` is used.
+
+### Playground
+
+- Per-page `openapi` frontmatter points at `openapi/v2.json` so path parameters stay in the path. Global `docs.json` may still reference legacy `OpenAPI.json`; override on v2 pages.
+
+## Verification
+
+Run `mint dev` from the repo root after large MDX or OpenAPI changes. Watch for bad imports (geo response snippet, `DomainFields`).

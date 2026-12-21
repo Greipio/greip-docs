@@ -1,0 +1,54 @@
+---
+description: Workflows for keeping API v2 endpoint docs, OpenAPI, and snippets aligned
+globs: api-reference/v2/**/*.mdx,api-reference/v1/endpoint/**/*.mdx,openapi/v2.json,snippets/v2*.mdx,snippets/v2-geo*.mdx
+alwaysApply: false
+---
+
+# v2 docs maintenance
+
+Run `mint dev` from the **greip-docs repo root** after substantive MDX or OpenAPI edits.
+
+For **OpenAPI.json** editing, cross-repo sync, APIM export, and codegen constraints, follow **`greip-openapi-spec.mdc`** (and greip-next’s matching rule) whenever `openapi/v2.json` or greip-next `public/OpenAPI.json` changes.
+
+## OpenAPI playground (`openapi/v2.json`)
+
+Mintlify reads this **committed** file for v2 API playground parameter placement and response schemas. Edit it directly when routes, path vs query parameters, or documented response shapes change.
+
+- Keep path parameters in the URL path (for example `/lookup/ip/{ip}`), not as optional query params.
+- When geo/IP lookup success responses change, update `components.schemas` (`GeoAsnModule`, `GeoLookupData`, `GeoIpLookupSuccess`, and related refs) and wire `GET /geo/ip` and `GET /lookup/ip/{ip}` `200` responses to `GeoIpLookupSuccess` when applicable.
+- Each v2 endpoint page must keep frontmatter `openapi: "openapi/v2.json METHOD /path"` in sync with the path defined in this file.
+
+## Response copy and examples
+
+| Area                     | Where to edit                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Geo / IP lookup fields   | `snippets/v2-geo-lookup-data-fields.mdx` (imported by `snippets/v2-geo-data-response-properties.mdx` on geoip + ip pages) |
+| Geo success JSON example | `snippets/v2-geo-success-example.mdx`                                                                                     |
+| Bulk IP response         | `snippets/v2-bulk-ip-response-properties.mdx`                                                                             |
+| Per-endpoint tables      | `### Response properties` on the v2 MDX page, or shared snippets for large shapes (bin, country, payment body, etc.)      |
+
+v2 field names must match **published** API v2 JSON (`snake_case`, `execution_ms`, ASN `number`, `data.security` when `params=security`, nested `ip` / `geo`, and so on). Do not paste v1 camelCase response tables onto v2 without review.
+
+Describe response fields from the **API consumer** perspective only. Do not document storage, databases, or implementation details in public copy.
+
+## v2 envelope field order in docs
+
+Top-level response property docs: **`success`**, then **`data`**, then **`execution_ms`** (`documentation` on free Get-IP only). Use `snippets/v2-envelope-success.mdx` and `snippets/v2-envelope-execution-ms.mdx`; do not nest `success` / `execution_ms` inside the `data` `<ResponseField>`.
+
+## Syncing from v1 (legacy)
+
+When v1 **description** or response property copy changes and v2 should stay aligned:
+
+1. Update the matching page under `api-reference/v2/endpoint/` (title, description, `api` URL, examples, path/query sections).
+2. For response property blocks, transform names to v2 (`executionTime` → `execution_ms`, ASN `asn` → `number`, module `security`, and so on). Geo/IP pages use the shared geo snippets, not a raw v1 paste.
+3. **Manual pass** for endpoints that differ from v1: email, payment, profanity, phone, bin, iban, and any v2-only risk or body fields.
+
+**No v1 response table to mirror on v2:** country, free Get-IP. **Bulk IP** uses `snippets/v2-bulk-ip-response-properties.mdx`.
+
+## Adding a new v2 endpoint page
+
+1. Add the v2 page under `api-reference/v2/endpoint/` (and v1 legacy page if required).
+2. Register the page in `docs.json` under the **API v2** reference groups.
+3. Add the route to `openapi/v2.json` (`paths`, parameters, security, responses as needed).
+4. Set frontmatter: `title`, `description`, full v2 `api` URL, `openapi: "openapi/v2.json METHOD /path"`, plus `V2Auth` and examples per existing v2 pages.
+5. Run `mint dev` and fix imports or snippet paths.
